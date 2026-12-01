@@ -7,7 +7,7 @@ router = Router()
 @router.message(CommandStart())
 async def start_handler(message: types.Message):
     await message.answer(
-        "Привет! Я SoundCloud Downloader Bot 🎵\n\n"
+        "Привет! Я SoundCloud Бот для скачивания музыки! 🎵\n\n"
         "Отправь мне ссылку на композицию SoundCloud, "
         "и я попробую получить информацию о ней."
     )
