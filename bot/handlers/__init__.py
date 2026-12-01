@@ -1,5 +1,6 @@
 from aiogram import Router, types
 from aiogram.filters import CommandStart
+from bot.services.link_validator import is_valid_soundcloud_url
 
 router = Router()
 
@@ -15,8 +16,19 @@ async def start_handler(message: types.Message):
 
 @router.message()
 async def message_handler(message: types.Message):
-    if message.text:
+    if not message.text:
+        await message.answer("Будь другом, отправь текстовое сообщение.")
+        return
+
+    text = message.text.strip()
+
+    if is_valid_soundcloud_url(text):
         await message.answer(
-            "Я получил твоё сообщение!\n"
-            "Пока я умею только принимать текст и команду /start."
+            "Ссылка SoundCloud распознана! 🎶\n"
+            "Получаю информацию о треке. 💤"
+        )
+    else:
+        await message.answer(
+            "Это не похоже на корректную ссылку релиза на SoundCloud.😲\n"
+            "Отправь ссылку вида https://soundcloud.com/твойлюбимыйисполнитель/отпадныйтрек"
         )
