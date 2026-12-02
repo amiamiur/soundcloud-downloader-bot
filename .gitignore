@@ -226,7 +226,7 @@ ffmpeg.exe
 *.exe
 *.exe
 *.exe
-
+.idea/
 ffmpeg.exe
 ffprobe.exe
 ffmpeg.exe
