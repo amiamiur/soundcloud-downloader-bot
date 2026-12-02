@@ -7,10 +7,8 @@ from dotenv import load_dotenv
 
 from bot.handlers import router
 
-
 async def main():
     load_dotenv()
-
     token = os.getenv("BOT_TOKEN")
 
     if not token:
@@ -18,17 +16,12 @@ async def main():
 
     bot = Bot(token=token)
     dp = Dispatcher()
-
     dp.include_router(router)
 
     logging.basicConfig(level=logging.INFO)
 
-    try:
-        print("Бот запущен!")
-        await dp.start_polling(bot)
-    finally:
-        await bot.session.close()
-
+    print("Бот запущен!")
+    await dp.start_polling(bot)
 
 if __name__ == "__main__":
     asyncio.run(main())
