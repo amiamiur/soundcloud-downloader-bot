@@ -242,8 +242,12 @@ async def message_handler(message: types.Message):
             audio=FSInputFile(audio.path),
             title=audio.title,
             performer=audio.artist,
+            thumbnail=(
+                FSInputFile(audio.thumbnail_path)
+                if audio.thumbnail_path is not None
+                else None
+            ),
         )
-
     except TrackDownloadUnavailableError as exc:
         await message.answer(str(exc))
 
