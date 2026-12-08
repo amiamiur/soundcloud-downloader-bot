@@ -206,7 +206,8 @@ async def message_handler(message: types.Message):
 
     if not is_valid_soundcloud_url(text):
         await message.answer(
-            "Это не похоже на корректную ссылку SoundCloud."
+            "Некорректная ссылка. Отправь ссылку на отдельный трек SoundCloud "
+            "в формате https://soundcloud.com/исполнитель/название-трека."
         )
         return
 
@@ -229,6 +230,31 @@ async def message_handler(message: types.Message):
     except SoundCloudDownloadError as exc:
         await message.answer(str(exc))
 
+    except Exception:
+        logger.exception("Непредвиденная ошибка при обработке ссылки SoundCloud")
+        await message.answer(
+            "Произошла непредвиденная ошибка при обработке трека. "
+            "Попробуй позже или отправь другую ссылку."
+        )
+
     finally:
         if audio is not None:
             audio.cleanup()
+
+
+@router.error()
+async def unexpected_error_handler(event: types.ErrorEvent):
+    """Last-resort handler for unexpected errors in other bot handlers."""
+    logger.exception(
+        "Непредвиденная ошибка при обработке обновления",
+        exc_info=event.exception,
+    )
+    message = getattr(event.update, "message", None)
+    if message is not None:
+        try:
+            await message.answer(
+                "Произошла непредвиденная ошибка. Попробуй выполнить команду позже."
+            )
+        except Exception:
+            logger.exception("Не удалось отправить сообщение об ошибке пользователю")
+    return True
