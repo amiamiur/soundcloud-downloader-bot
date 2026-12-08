@@ -46,10 +46,10 @@ Telegram-бот для получения информации о музыкал
 
 ### Где что находится
 
-- `bot/services/sc_search.py` — поиск композиций (задание #13);
+- `bot/services/sc_search.py` — поиск композиций
 - `bot/services/search_sessions.py`, `bot/services/search_view.py`, `bot/handlers/` —
-  показ результатов, кнопки выбора и листание (задание #14);
-- `bot/services/help_text.py` и обработчики `/help`, `/cancel` в `bot/handlers/` (задание #17).
+  показ результатов, кнопки выбора и листание
+- `bot/services/help_text.py` и обработчики `/help`, `/cancel` в `bot/handlers/`
 
 ## Тесты
 
