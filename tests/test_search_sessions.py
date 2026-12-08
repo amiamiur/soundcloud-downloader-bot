@@ -82,3 +82,31 @@ def test_results_are_copied_into_session():
     session_id = store.create(1, "q", SearchType.ANY, results)
     results.clear()
     assert len(store.get(session_id).results) == 3
+
+
+def test_cancel_for_owner_removes_only_that_users_sessions():
+    store = SearchSessionStore()
+    mine_1 = store.create(1, "a", SearchType.ANY, tracks())
+    mine_2 = store.create(1, "b", SearchType.TRACK, tracks())
+    other = store.create(2, "c", SearchType.ANY, tracks())
+
+    assert store.cancel_for_owner(1) == 2
+    assert store.get(mine_1) is None
+    assert store.get(mine_2) is None
+    assert store.get(other) is not None
+
+
+def test_cancel_without_sessions_is_safe_and_repeatable():
+    store = SearchSessionStore()
+    assert store.cancel_for_owner(1) == 0
+    store.create(1, "a", SearchType.ANY, tracks())
+    assert store.cancel_for_owner(1) == 1
+    assert store.cancel_for_owner(1) == 0
+
+
+def test_new_search_works_after_cancel():
+    store = SearchSessionStore()
+    store.create(1, "a", SearchType.ANY, tracks())
+    store.cancel_for_owner(1)
+    new_id = store.create(1, "b", SearchType.ANY, tracks())
+    assert store.get(new_id).query == "b"

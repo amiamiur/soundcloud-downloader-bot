@@ -8,6 +8,12 @@ from aiogram.types import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
 )
+from bot.services.help_text import (
+    CANCEL_DONE_TEXT,
+    CANCEL_NOTHING_TEXT,
+    HELP_TEXT,
+    UNKNOWN_COMMAND_TEXT,
+)
 from bot.services.link_validator import is_valid_soundcloud_url
 from aiogram.types import FSInputFile
 
@@ -63,8 +69,22 @@ async def start_handler(message: types.Message):
         "и я попробую получить информацию о ней.\n\n"
         "Или напиши название трека — я покажу найденные варианты.\n"
         "Поиск по названию: /track название\n"
-        "Поиск по исполнителю: /artist имя"
+        "Поиск по исполнителю: /artist имя\n\n"
+        "Все возможности и команды: /help"
     )
+
+
+@router.message(Command("help"))
+async def help_handler(message: types.Message):
+    await message.answer(HELP_TEXT)
+
+
+@router.message(Command("cancel"))
+async def cancel_handler(message: types.Message):
+    # Сбрасываем активные результаты поиска пользователя; старые кнопки станут «устаревшими»
+    user = message.from_user
+    cancelled = sessions.cancel_for_owner(user.id) if user is not None else 0
+    await message.answer(CANCEL_DONE_TEXT if cancelled else CANCEL_NOTHING_TEXT)
 
 
 @router.message(Command("track"))
@@ -196,7 +216,7 @@ async def message_handler(message: types.Message):
     text = message.text.strip()
 
     if text.startswith("/"):
-        await message.answer("Неизвестная команда. Отправь ссылку, название трека или /start.")
+        await message.answer(UNKNOWN_COMMAND_TEXT)
         return
 
     # Не ссылка — значит, это поисковый запрос
