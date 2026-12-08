@@ -64,6 +64,17 @@ class SearchSessionStore:
             return None
         return session
 
+    def cancel_for_owner(self, owner_id: int) -> int:
+        """Удаляет все активные сессии пользователя и возвращает их число.
+
+        Кнопки под старыми результатами после этого считаются устаревшими.
+        """
+        self._purge_expired()
+        ids = [sid for sid, s in self._sessions.items() if s.owner_id == owner_id]
+        for sid in ids:
+            del self._sessions[sid]
+        return len(ids)
+
     def _is_expired(self, session: SearchSession) -> bool:
         return self._clock() - session.created_at > self._ttl
 

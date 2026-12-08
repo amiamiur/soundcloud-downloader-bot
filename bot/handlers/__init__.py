@@ -8,6 +8,12 @@ from aiogram.types import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
 )
+from bot.services.help_text import (
+    CANCEL_DONE_TEXT,
+    CANCEL_NOTHING_TEXT,
+    HELP_TEXT,
+    UNKNOWN_COMMAND_TEXT,
+)
 from bot.services.link_validator import is_valid_soundcloud_url
 from aiogram.types import FSInputFile
 
@@ -63,8 +69,22 @@ async def start_handler(message: types.Message):
         "и я попробую получить информацию о ней.\n\n"
         "Или напиши название трека — я покажу найденные варианты.\n"
         "Поиск по названию: /track название\n"
-        "Поиск по исполнителю: /artist имя"
+        "Поиск по исполнителю: /artist имя\n\n"
+        "Все возможности и команды: /help"
     )
+
+
+@router.message(Command("help"))
+async def help_handler(message: types.Message):
+    await message.answer(HELP_TEXT)
+
+
+@router.message(Command("cancel"))
+async def cancel_handler(message: types.Message):
+    # Сбрасываем активные результаты поиска пользователя; старые кнопки станут «устаревшими»
+    user = message.from_user
+    cancelled = sessions.cancel_for_owner(user.id) if user is not None else 0
+    await message.answer(CANCEL_DONE_TEXT if cancelled else CANCEL_NOTHING_TEXT)
 
 
 @router.message(Command("track"))
@@ -196,7 +216,7 @@ async def message_handler(message: types.Message):
     text = message.text.strip()
 
     if text.startswith("/"):
-        await message.answer("Неизвестная команда. Отправь ссылку, название трека или /start.")
+        await message.answer(UNKNOWN_COMMAND_TEXT)
         return
 
     # Не ссылка — значит, это поисковый запрос
@@ -206,7 +226,8 @@ async def message_handler(message: types.Message):
 
     if not is_valid_soundcloud_url(text):
         await message.answer(
-            "Это не похоже на корректную ссылку SoundCloud."
+            "Некорректная ссылка. Отправь ссылку на отдельный трек SoundCloud "
+            "в формате https://soundcloud.com/исполнитель/название-трека."
         )
         return
 
@@ -221,14 +242,43 @@ async def message_handler(message: types.Message):
             audio=FSInputFile(audio.path),
             title=audio.title,
             performer=audio.artist,
+            thumbnail=(
+                FSInputFile(audio.thumbnail_path)
+                if audio.thumbnail_path is not None
+                else None
+            ),
         )
-
     except TrackDownloadUnavailableError as exc:
         await message.answer(str(exc))
 
     except SoundCloudDownloadError as exc:
         await message.answer(str(exc))
 
+    except Exception:
+        logger.exception("Непредвиденная ошибка при обработке ссылки SoundCloud")
+        await message.answer(
+            "Произошла непредвиденная ошибка при обработке трека. "
+            "Попробуй позже или отправь другую ссылку."
+        )
+
     finally:
         if audio is not None:
             audio.cleanup()
+
+
+@router.error()
+async def unexpected_error_handler(event: types.ErrorEvent):
+    """Last-resort handler for unexpected errors in other bot handlers."""
+    logger.exception(
+        "Непредвиденная ошибка при обработке обновления",
+        exc_info=event.exception,
+    )
+    message = getattr(event.update, "message", None)
+    if message is not None:
+        try:
+            await message.answer(
+                "Произошла непредвиденная ошибка. Попробуй выполнить команду позже."
+            )
+        except Exception:
+            logger.exception("Не удалось отправить сообщение об ошибке пользователю")
+    return True
