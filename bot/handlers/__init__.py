@@ -102,7 +102,7 @@ async def run_search(message: types.Message, query: str, search_type: SearchType
         await message.answer(EMPTY_QUERY_TEXT)
         return
 
-    status = await message.answer("🔎 Ищу...")
+    status = await message.answer("Ищу по названию...🔎 ")
 
     try:
         results = await search_tracks(query, search_type)
@@ -231,7 +231,7 @@ async def message_handler(message: types.Message):
         )
         return
 
-    await message.answer("Получаю аудиофайл... 🎵")
+    await message.answer("Получаю аудиофайл... 🎶")
 
     audio = None
 
